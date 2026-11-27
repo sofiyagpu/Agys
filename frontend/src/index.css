@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400..900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-bar: #2b2b2b;        /* верхняя панель */
+  --color-page: #f5f5f3;       /* фон рабочей области */
+  --color-ink: #1f2328;        /* основной текст */
+  --color-mute: #707782;       /* подписи */
+  --color-line: #e6e6e2;       /* рамки карточек */
+  --color-accent: #2f6fed;        /* кнопки-таблетки, активная вкладка */
+  --color-accent-dark: #1f55c4;   /* активный пункт, ссылки, hover */
+  --color-navy: #232c5e;       /* крупные заголовки */
+  --color-teal: #1f8aa8;       /* подзаголовки капсом */
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+
+.card { background: #fff; border: 1px solid var(--color-line); border-radius: 12px; }
+.label-caps { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0a8; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.12); border-radius: 10px; }
+
+/* Карта */
+.leaflet-container { font-family: var(--font-sans); background: #1c2320; }
+.leaflet-control-zoom { border: none !important; box-shadow: 0 4px 16px rgba(0,0,0,.25) !important; border-radius: 10px !important; overflow: hidden; }
+.leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; color: #1f2328 !important; }
+.leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,.7) !important; border-radius: 0 0 6px 0; }
+.leaflet-tooltip.map-label { background: #fff; border: none; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.2); font-weight: 700; font-size: 11px; padding: 4px 8px; color: #1f2328; }
+.leaflet-tooltip.map-label::before { display: none; }
+
+.pin { width: 22px; height: 22px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.pin > i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); display: block; }
+.pin.live { animation: ring 1.8s ease-out infinite; }
+.src { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #9aa0a8; box-shadow: 0 2px 6px rgba(0,0,0,.3); font: 800 9px/12px var(--font-sans); color: #fff; text-align: center; }
+.src.hot { width: 20px; height: 20px; line-height: 16px; background: #e5484d; border-color: #fff; }
+
+@keyframes ring { 0% { box-shadow: 0 0 0 0 var(--c); } 70% { box-shadow: 0 0 0 14px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .pin.live { animation: none; } }
+
+/* Отчёт для департамента печатается без меню */
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .print-flat { overflow: visible !important; height: auto !important; display: block !important; }
+  .card { break-inside: avoid; }
+}

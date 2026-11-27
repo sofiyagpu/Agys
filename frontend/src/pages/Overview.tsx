@@ -2,14 +2,20 @@ import { useState } from 'react';
 import { usePoll, type Episode, type Series, type Source, type State } from '@/api';
 import { MetricGrid } from '@/components/Charts';
 import { CameraView, ContextLine, ProbaBars, Recipients, Signals } from '@/components/EventParts';
-import { RiverMap } from '@/components/RiverMap';
+import { RAMP_CSS, RiverMap } from '@/components/RiverMap';
 import { SourceList } from '@/components/SourceList';
 import { COLORS, Card, Crumbs, KV, LEVEL, LEVELS, LevelBadge, LevelScale, PillButton, Segmented, TYPE, dur, fmt, shortDate, time } from '@/ui';
+
+type Layer = 'all' | 'ph' | 'ec' | 't';
+const LAYERS: [Layer, string][] = [['all', 'Состояние'], ['ph', 'pH'], ['ec', 'EC'], ['t', 'Температура']];
+/** Отклонение от фона, при котором слой «красный»: pH 1.0, EC 200 мкСм/см, температура 3 °C */
+const FULL = { ph: 1, ec: 200, t: 3 };
 
 const PERIODS: [number, string][] = [[30, '30 мин'], [180, '3 ч'], [1440, '24 ч'], [10080, '7 дн']];
 
 export function Overview({ state, refresh }: { state: State | null; refresh: () => void }) {
   const [minutes, setMinutes] = useState(30);
+  const [layer, setLayer] = useState<Layer>('all');
   const node = state?.node;
   const [series] = usePoll<Series & { episodes: Episode[] }>(node ? `/api/series?minutes=${minutes}&node=${node}` : null, minutes <= 30 ? 3000 : 15000);
   const [week] = usePoll<Episode[]>(node ? `/api/events?hours=168&node=${node}` : null, 15000);
@@ -22,6 +28,7 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
   const reachedRed = level === 'red' || !!ev?.outbox?.some(o => o.kind === 'department');
   const d = ev?.delta ?? {};
   const signals = ev?.signals ?? [];
+  const heat = layer === 'all' ? undefined : Math.min(1, Math.abs(({ ph: d.ph, ec: d.ec25_us_cm, t: d.t_water_c })[layer] ?? 0) / FULL[layer]);
   const postName = `${state.post.ru} · р. ${state.post.river_ru}`;
 
   const tiles = [
@@ -116,7 +123,11 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
 
       {/* Карта */}
       <div className="relative flex-1 min-h-[55vh] lg:min-h-0 bg-[#1c2320]">
-        <RiverMap post={state.post} level={level} sources={src?.sources ?? []} suspects={ev?.suspects} postName={state.post.ru} />
+        <RiverMap post={state.post} level={level} heat={heat} sources={src?.sources ?? []} suspects={ev?.suspects} postName={state.post.ru} />
+
+        <div className="absolute left-4 top-9 z-[500] bg-white rounded-full shadow-lg p-1">
+          <Segmented value={layer} options={LAYERS} onChange={setLayer} />
+        </div>
 
         <div className="absolute right-4 bottom-[132px] z-[500] w-[250px] bg-white rounded-xl shadow-xl p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
@@ -138,7 +149,11 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
           <div className="grid grid-cols-4 gap-2 text-[9px] text-mute text-center leading-tight">
             {['Норма', 'Аномалия', 'Подтв.', 'Сильное'].map(n => <span key={n}>{n}</span>)}
           </div>
-          <p className="text-[10px] text-mute leading-snug">Окрашено русло ниже поста — туда уходит загрязнение</p>
+          <div className="flex flex-col gap-1">
+            <div className="h-2 rounded-full" style={{ background: RAMP_CSS }} />
+            <div className="flex justify-between text-[9px] text-mute"><span>норма</span><span>сильное отклонение</span></div>
+          </div>
+          <p className="text-[10px] text-mute leading-snug">Теплокарта русла ниже поста: на посту измерено, ниже по течению оценка затухания</p>
         </div>
 
         {(week?.length ?? 0) > 0 && (

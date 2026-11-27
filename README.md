@@ -47,7 +47,7 @@ river-ml положите рядом (`./river-ml`) или укажите `RIVER
 ```bash
 cd backend && uv run python demo.py --fake-ml   # пост + камера + события по кругу: кислота → соль → пена
 ```
-С настоящим river-ml: `uv run python demo.py` и в river-ml `uv run python -m riverml.service --host localhost`.
+С настоящим river-ml: `uv run python demo.py` и в river-ml `uv run python -m riverml.service --host localhost`. Живое видео на дашборде: запустите в river-ml `vision run` и сервер с `CAMERA_URL=http://localhost:8090/stream`.
 
 USB вместо Wi-Fi: `uv run python serial_bridge.py` (порт ищется сам, или `--port /dev/cu.usbserial-…`).
 
@@ -61,6 +61,7 @@ USB вместо Wi-Fi: `uv run python serial_bridge.py` (порт ищется 
 | `STAFF_CODE` | если задан, служебные роли (лаборатория, департамент, предприятие) доступны только по ссылке `t.me/<бот>?start=<код>` |
 | `PUBLIC_URL` | адрес дашборда для ссылок «отчёт» в Telegram |
 | `RIVERML_DIR` | путь к river-ml, по умолчанию `../river-ml` |
+| `CAMERA_URL` | MJPEG-поток камеры поста, который сервер отдаёт дашборду на `/api/camera`; для демо `http://localhost:8090/stream` (river-ml, `vision run`). Не задан или недоступен — показывается последний кадр из river-ml, а без него средний цвет воды |
 | `MQTT_HOST` / `MQTT_PORT` | брокер, по умолчанию `localhost:1883` |
 | `SAMPLE_WITHIN_H` / `ADVISORY_H` | срок отбора пробы (2 ч) и запрета для жителей (24 ч) |
 

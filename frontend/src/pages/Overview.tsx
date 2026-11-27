@@ -130,7 +130,7 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
 
       {/* Камера */}
       <div id="camera" className="relative flex-1 min-h-[55vh] lg:min-h-0 bg-[#1c2320] scroll-mt-4">
-        <CameraView camera={state.camera} frameUrl={state.camera?.has_frame ? `/api/frame?node=${node}&t=${Math.floor(state.now / 5)}` : undefined} />
+        <CameraView camera={state.camera} liveUrl="/api/camera" frameUrl={state.camera?.has_frame ? `/api/frame?node=${node}&t=${Math.floor(state.now / 5)}` : undefined} />
 
         <div className="absolute right-4 bottom-[132px] z-[500] w-[250px] bg-white rounded-xl shadow-xl p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between">

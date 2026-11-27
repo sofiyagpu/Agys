@@ -13,9 +13,10 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 import paho.mqtt.client as mqtt
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 import bot
@@ -23,6 +24,7 @@ from store import LEVELS, ROOT, SOURCES, last_event, post, q, resolve_frame, sav
 
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
+CAMERA_URL = os.getenv("CAMERA_URL")  # MJPEG-поток камеры поста, напр. http://localhost:8090/stream (river-ml vision run)
 STALE_S = 60  # нет пакетов дольше — пост «не в сети»
 
 
@@ -181,6 +183,33 @@ def latest_frame(node: str | None = None):
     if not p:
         raise HTTPException(404)
     return FileResponse(p, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/camera")
+async def camera_stream():
+    """Живой MJPEG с камеры поста. 503, если CAMERA_URL не задан или поток недоступен — фронт тогда берёт /api/frame."""
+    if not CAMERA_URL:
+        raise HTTPException(503, "CAMERA_URL не задан")
+    client = httpx.AsyncClient(timeout=httpx.Timeout(3.0, read=None))
+    try:
+        r = await client.send(client.build_request("GET", CAMERA_URL), stream=True)
+        r.raise_for_status()
+    except httpx.HTTPError:
+        await client.aclose()
+        raise HTTPException(503, "камера недоступна")
+
+    async def body():
+        try:
+            async for chunk in r.aiter_raw():
+                yield chunk
+        except httpx.HTTPError:
+            pass
+        finally:
+            await r.aclose()
+            await client.aclose()
+
+    return StreamingResponse(body(), media_type=r.headers.get("content-type", "multipart/x-mixed-replace"),
+                             headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/sources")

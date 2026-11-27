@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Building2, Factory, FlaskConical, Users } from 'lucide-react';
 import { confirmWarning, type Camera, type Event, type Outbox } from '@/api';
 import { LEVEL, PillButton, SIGNAL, TYPE, fmt, labToRgb, time } from '@/ui';
@@ -100,17 +100,33 @@ export function ContextLine({ event }: { event: Event }) {
   );
 }
 
-/** Камера во всю правую часть «Мониторинга»: последний кадр (или средний цвет воды) и признаки поверх */
-export function CameraView({ camera, frameUrl }: { camera: Camera | null; frameUrl?: string }) {
+/**
+ * Камера во всю правую часть «Мониторинга». Сначала живой поток (/api/camera), если его нет — последний кадр
+ * из river-ml, и только без него — средний цвет воды. Живой поток перепроверяется раз в 30 с.
+ */
+export function CameraView({ camera, liveUrl, frameUrl }: { camera: Camera | null; liveUrl: string; frameUrl?: string }) {
   const color = camera?.L != null && camera.a != null && camera.b != null ? labToRgb(camera.L, camera.a, camera.b) : '#d2d4d8';
+  const [live, setLive] = useState(true);
+  const [frameOk, setFrameOk] = useState(true);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (live) return;
+    const t = setTimeout(() => { setLive(true); setRetry(r => r + 1); }, 30000);
+    return () => clearTimeout(t);
+  }, [live]);
+  useEffect(() => setFrameOk(true), [frameUrl]);
+
+  const showFrame = !live && !!frameUrl && frameOk;
+  const label = live ? 'Камера · прямой эфир' : showFrame ? 'Последний кадр камеры' : 'Камера недоступна · средний цвет воды';
   return (
-    <div className="absolute inset-0" style={{ background: frameUrl ? '#1c2320' : color }}>
-      {frameUrl && <img src={frameUrl} alt="Последний кадр камеры" className="absolute inset-0 w-full h-full object-contain" onError={e => (e.currentTarget.style.display = 'none')} />}
+    <div className="absolute inset-0" style={{ background: live || showFrame ? '#1c2320' : color }}>
+      {live && <img key={retry} src={`${liveUrl}?r=${retry}`} alt="Камера поста" className="absolute inset-0 w-full h-full object-contain" onError={() => setLive(false)} />}
+      {showFrame && <img src={frameUrl} alt="Последний кадр камеры" className="absolute inset-0 w-full h-full object-contain" onError={() => setFrameOk(false)} />}
       <div className="absolute left-4 top-4 z-[500] bg-white rounded-xl shadow-lg px-3.5 py-2.5 flex items-center gap-5">
         <span className="flex items-center gap-2 text-[13px] font-extrabold">
-          <span className="w-3 h-3 rounded-full border border-black/10" style={{ background: color }} />
-          {frameUrl ? 'Кадр камеры' : 'Средний цвет воды'}
-          {camera && <span className="text-[11px] font-normal text-mute font-data">{time(camera.ts)}</span>}
+          {live ? <span className="w-2.5 h-2.5 rounded-full bg-[#e5484d] animate-pulse" /> : <span className="w-3 h-3 rounded-full border border-black/10" style={{ background: color }} />}
+          {label}
+          {camera && !live && <span className="text-[11px] font-normal text-mute font-data">{time(camera.ts)}</span>}
         </span>
         {[['ΔE цвета', fmt(camera?.dE, 1)], ['Мутность', fmt(camera?.turbidity, 2)], ['Пена', camera?.foam == null ? '—' : `${(camera.foam * 100).toFixed(1)}%`]].map(([k, v]) => (
           <div key={k} className="flex flex-col">

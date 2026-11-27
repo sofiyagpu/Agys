@@ -79,7 +79,7 @@ def save_telemetry(d: dict, node: str) -> None:
         ec25 = ec / (1 + 0.02 * (t - 25))
     run("INSERT INTO telemetry VALUES(?,?,?,?,?,?,?,?,?)",
         num(d.get("recv_ts")) or time.time(), d.get("node") or node, d.get("seq"),
-        num(d.get("ph")), ec, ec25, t, num(d.get("light_raw")), d.get("edge_state", "normal"))
+        num(d.get("ph")), ec, ec25, t, num(d.get("light_raw", d.get("sun_ma"))), d.get("edge_state", "normal"))
 
 
 def save_camera(d: dict, node: str) -> None:

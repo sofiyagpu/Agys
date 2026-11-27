@@ -112,8 +112,15 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
           <Recipients eventId={ev?.event_id} outbox={ev?.outbox ?? []} reachedRed={reachedRed && !ev?.confirmed} onConfirmed={refresh} />
         </Card>
 
-        <Card title="Камера" id="camera">
-          <CameraView camera={state.camera} frameUrl={state.camera?.has_frame ? `/api/frame?node=${node}&t=${Math.floor(state.now / 5)}` : undefined} />
+        <Card title="Карта" id="map" right={<Segmented value={layer} options={LAYERS} onChange={setLayer} />}>
+          <div className="relative h-[300px] rounded-xl overflow-hidden bg-[#1c2320]">
+            <RiverMap post={state.post} level={level} heat={heat} sources={src?.sources ?? []} suspects={ev?.suspects} postName={state.post.ru} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="h-2 rounded-full" style={{ background: RAMP_CSS }} />
+            <div className="flex justify-between text-[9px] text-mute"><span>норма</span><span>сильное отклонение</span></div>
+          </div>
+          <p className="text-[11px] text-mute leading-snug">Теплокарта русла ниже поста: на посту измерено, ниже по течению оценка затухания</p>
         </Card>
 
         <Card title={ev ? 'Вероятные источники' : 'Объекты выше по течению'} id="sources">
@@ -121,13 +128,9 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
         </Card>
       </div>
 
-      {/* Карта */}
-      <div className="relative flex-1 min-h-[55vh] lg:min-h-0 bg-[#1c2320]">
-        <RiverMap post={state.post} level={level} heat={heat} sources={src?.sources ?? []} suspects={ev?.suspects} postName={state.post.ru} />
-
-        <div className="absolute left-4 top-9 z-[500] bg-white rounded-full shadow-lg p-1">
-          <Segmented value={layer} options={LAYERS} onChange={setLayer} />
-        </div>
+      {/* Камера */}
+      <div id="camera" className="relative flex-1 min-h-[55vh] lg:min-h-0 bg-[#1c2320] scroll-mt-4">
+        <CameraView camera={state.camera} frameUrl={state.camera?.has_frame ? `/api/frame?node=${node}&t=${Math.floor(state.now / 5)}` : undefined} />
 
         <div className="absolute right-4 bottom-[132px] z-[500] w-[250px] bg-white rounded-xl shadow-xl p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
@@ -149,11 +152,6 @@ export function Overview({ state, refresh }: { state: State | null; refresh: () 
           <div className="grid grid-cols-4 gap-2 text-[9px] text-mute text-center leading-tight">
             {['Норма', 'Аномалия', 'Подтв.', 'Сильное'].map(n => <span key={n}>{n}</span>)}
           </div>
-          <div className="flex flex-col gap-1">
-            <div className="h-2 rounded-full" style={{ background: RAMP_CSS }} />
-            <div className="flex justify-between text-[9px] text-mute"><span>норма</span><span>сильное отклонение</span></div>
-          </div>
-          <p className="text-[10px] text-mute leading-snug">Теплокарта русла ниже поста: на посту измерено, ниже по течению оценка затухания</p>
         </div>
 
         {(week?.length ?? 0) > 0 && (

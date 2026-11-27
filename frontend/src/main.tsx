@@ -109,7 +109,7 @@ function App() {
                 <SideItem href="#/" icon={Activity} label="Обзор" active={tab === '#/'} />
                 <div className="ml-2 flex flex-col">
                   <SideItem sub label="Датчики в воде" onClick={jump('sensors')} />
-                  <SideItem sub label="Камера" onClick={jump('camera')} />
+                  <SideItem sub label="Карта" onClick={jump('map')} />
                   <SideItem sub label="Источники" onClick={jump('sources')} />
                 </div>
               </div>

@@ -100,21 +100,22 @@ export function ContextLine({ event }: { event: Event }) {
   );
 }
 
+/** Камера во всю правую часть «Мониторинга»: последний кадр (или средний цвет воды) и признаки поверх */
 export function CameraView({ camera, frameUrl }: { camera: Camera | null; frameUrl?: string }) {
   const color = camera?.L != null && camera.a != null && camera.b != null ? labToRgb(camera.L, camera.a, camera.b) : '#d2d4d8';
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative aspect-video rounded-xl overflow-hidden" style={{ background: color }}>
-        {frameUrl && <img src={frameUrl} alt="Последний кадр камеры" className="absolute inset-0 w-full h-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />}
-        <span className="absolute bottom-2 left-2 px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-bold">
+    <div className="absolute inset-0" style={{ background: frameUrl ? '#1c2320' : color }}>
+      {frameUrl && <img src={frameUrl} alt="Последний кадр камеры" className="absolute inset-0 w-full h-full object-contain" onError={e => (e.currentTarget.style.display = 'none')} />}
+      <div className="absolute left-4 top-4 z-[500] bg-white rounded-xl shadow-lg px-3.5 py-2.5 flex items-center gap-5">
+        <span className="flex items-center gap-2 text-[13px] font-extrabold">
+          <span className="w-3 h-3 rounded-full border border-black/10" style={{ background: color }} />
           {frameUrl ? 'Кадр камеры' : 'Средний цвет воды'}
+          {camera && <span className="text-[11px] font-normal text-mute font-data">{time(camera.ts)}</span>}
         </span>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
         {[['ΔE цвета', fmt(camera?.dE, 1)], ['Мутность', fmt(camera?.turbidity, 2)], ['Пена', camera?.foam == null ? '—' : `${(camera.foam * 100).toFixed(1)}%`]].map(([k, v]) => (
           <div key={k} className="flex flex-col">
-            <span className="text-[11px] text-mute">{k}</span>
-            <span className="text-[15px] font-bold font-data">{v}</span>
+            <span className="text-[10px] text-mute">{k}</span>
+            <span className="text-[14px] font-bold font-data leading-tight">{v}</span>
           </div>
         ))}
       </div>

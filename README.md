@@ -5,12 +5,27 @@
 ML живёт в отдельном репо [river-ml](https://github.com/moni1489/river-ml). Этот репо только слушает MQTT и показывает/рассылает.
 
 ```
-ESP32 ──Wi-Fi──► mosquitto ◄── serial_bridge.py ◄──USB── ESP32 (запасной вариант)
-                    │  water/+/telemetry, water/+/camera (vision), water/+/event (river-ml)
-                    ▼
-             backend/server.py ──► SQLite ──► дашборд (frontend/)
-                    └──► bot.py ──► Telegram: лаборатория, департамент, предприятия, жители (каз/рус)
+ESP32 ──Wi-Fi──────────────────────────────┐
+ESP32 ──USB── serial_bridge.py ────────────┤
+ESP32 ──LoRaWAN── Raspberry Pi (хаб) ──────┤
+                                           ▼
+                                      mosquitto   water/+/telemetry, water/+/camera (vision), water/+/event (river-ml)
+                                           ▼
+                                  backend/server.py ──► SQLite ──► дашборд (frontend/)
+                                           └──► bot.py ──► Telegram: лаборатория, департамент, предприятия, жители (каз/рус)
 ```
+
+## Каналы передачи данных
+
+Сервер принимает одинаковый JSON из MQTT, поэтому способ доставки можно менять, не трогая остальную систему:
+
+| Канал | Как работает | Когда использовать |
+|---|---|---|
+| Wi-Fi | ESP32 публикует JSON прямо в брокер на ноутбуке | демо и площадки с Wi-Fi |
+| USB | ESP32 печатает JSON в Serial, `serial_bridge.py` публикует его в MQTT | запасной вариант, если Wi-Fi недоступен |
+| LoRaWAN | пост передаёт замер по LoRaWAN на хаб Raspberry Pi, хаб публикует его в MQTT | пост на реке без Wi-Fi, связь на несколько километров при низком энергопотреблении |
+
+Замер компактный (около 12 байт в бинарном виде), поэтому целиком помещается в один пакет LoRa.
 
 ## Запуск на ноутбуке
 
